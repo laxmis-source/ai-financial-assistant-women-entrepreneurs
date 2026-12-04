@@ -1,0 +1,109 @@
+.features-section {
+  padding: 84px 0;
+  background-color: var(--color-cream);
+}
+
+.features-header {
+  text-align: center;
+  max-width: 660px;
+  margin: 0 auto 48px;
+}
+
+.features-heading {
+  font-family: var(--font-serif);
+  font-size: clamp(1.85rem, 3.2vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-brown-dark);
+  margin-bottom: 14px;
+}
+
+.features-subtitle {
+  font-size: 1.02rem;
+  color: var(--color-brown-mid);
+  margin-bottom: 0;
+}
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.feature-card {
+  background-color: var(--color-white);
+  border: 1px solid var(--color-beige-border);
+  border-radius: var(--radius-lg);
+  padding: 30px;
+  box-shadow: var(--shadow-card);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.feature-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-hover);
+  border-color: var(--color-pink-muted);
+}
+
+.feature-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.feature-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  background-color: var(--color-pink-soft);
+  color: var(--color-brown-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.feature-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.feature-tag {
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-cream-soft);
+  border: 1px solid var(--color-beige-border);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-brown-mid);
+}
+
+.feature-title {
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  color: var(--color-brown-dark);
+  margin-bottom: 10px;
+}
+
+.feature-description {
+  font-size: 0.96rem;
+  color: var(--color-brown-mid);
+  line-height: 1.65;
+  margin-bottom: 0;
+}
+
+@media (max-width: 768px) {
+  .features-section {
+    padding: 64px 0;
+  }
+
+  .features-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .feature-card {
+    padding: 24px;
+  }
+}

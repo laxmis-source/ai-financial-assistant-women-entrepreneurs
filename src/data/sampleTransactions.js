@@ -1,0 +1,87 @@
+// Clearly labelled fictional sample data for demonstration only (stored in React state).
+export const INITIAL_SAMPLE_TRANSACTIONS = [
+  {
+    id: 'sample-1',
+    date: '2026-12-02',
+    description: 'Festive Kurti & Blouse Orders (UPI)',
+    category: 'Retail Sales',
+    type: 'Income',
+    amount: 14500,
+  },
+  {
+    id: 'sample-2',
+    date: '2026-12-01',
+    description: 'Cotton & Silk Fabric Stock Purchase',
+    category: 'Raw Materials',
+    type: 'Expense',
+    amount: 5800,
+  },
+  {
+    id: 'sample-3',
+    date: '2026-11-26',
+    description: 'Custom Tailoring Advance Payments',
+    category: 'Service Income',
+    type: 'Income',
+    amount: 11200,
+  },
+  {
+    id: 'sample-4',
+    date: '2026-11-19',
+    description: 'Packaging Bags & Labels',
+    category: 'Packaging',
+    type: 'Expense',
+    amount: 1650,
+  },
+  {
+    id: 'sample-5',
+    date: '2026-11-12',
+    description: 'Shop Electricity & Wi-Fi Bill',
+    category: 'Utilities',
+    type: 'Expense',
+    amount: 2100,
+  },
+  {
+    id: 'sample-6',
+    date: '2026-11-05',
+    description: 'Walk-in Boutique Sales (Cash)',
+    category: 'Retail Sales',
+    type: 'Income',
+    amount: 9400,
+  },
+  {
+    id: 'sample-7',
+    date: '2026-10-28',
+    description: 'Diwali Exhibition Stall Sales',
+    category: 'Retail Sales',
+    type: 'Income',
+    amount: 18600,
+  },
+  {
+    id: 'sample-8',
+    date: '2026-10-18',
+    description: 'Threads, Laces & Embroidery Supplies',
+    category: 'Raw Materials',
+    type: 'Expense',
+    amount: 4950,
+  },
+  {
+    id: 'sample-9',
+    date: '2026-10-09',
+    description: 'Exhibition Stall Rent',
+    category: 'Rent & Stall',
+    type: 'Expense',
+    amount: 3500,
+  },
+];
+
+export const TRANSACTION_CATEGORIES = {
+  Income: ['Retail Sales', 'Service Income', 'Bulk Orders', 'Other Income'],
+  Expense: [
+    'Raw Materials',
+    'Inventory Stock',
+    'Packaging',
+    'Utilities',
+    'Rent & Stall',
+    'Other Expense',
+  ],
+};
