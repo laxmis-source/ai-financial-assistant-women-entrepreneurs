@@ -93,4 +93,6 @@ export default function Dashboard({
       return acc;
     }, {});
 
-    const sortedSeries = Object.values(grouped).sort((a, b) =>
+    const sortedSeries = Object.values(grouped).sort(
+  (a, b) => a.monthKey.localeCompare(b.monthKey)
+);
