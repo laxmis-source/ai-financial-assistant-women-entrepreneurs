@@ -67,6 +67,10 @@ export default function Dashboard({
     start_date: '',
   });
 
+  const [isGeneratingInsights, setIsGeneratingInsights] = useState(false);
+  const [financialInsights, setFinancialInsights] = useState('');
+  const [insightsError, setInsightsError] = useState('');
+
   useEffect(() => {
     setProfileForm({
       owner_name: businessProfile?.owner_name || '',
@@ -157,6 +161,72 @@ export default function Dashboard({
       description: 'Your recorded income is higher than your recorded expenses.',
     };
   }, [totalIncome, totalExpenses, estimatedNetProfit]);
+
+  // Calculate expense totals by category for the AI insights context.
+  const expenseByCategory = useMemo(() => {
+    const totals = {};
+    transactions.forEach((transaction) => {
+      if (transaction.type === 'Expense') {
+        const category = transaction.category || 'Uncategorised';
+        totals[category] = (totals[category] || 0) + (Number(transaction.amount) || 0);
+      }
+    });
+    return Object.entries(totals)
+      .map(([category, amount]) => ({ category, amount }))
+      .sort((a, b) => b.amount - a.amount);
+  }, [transactions]);
+
+  // Ask Gemini to explain the user's actual saved financial data.
+  const handleGenerateInsights = async () => {
+    if (transactions.length === 0) {
+      setInsightsError('Add some income and expense transactions before generating financial insights.');
+      setFinancialInsights('');
+      return;
+    }
+
+    setIsGeneratingInsights(true);
+    setInsightsError('');
+    setFinancialInsights('');
+
+    try {
+      const response = await fetch('/api/ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'explain',
+          summary: {
+            totalIncome,
+            totalExpenses,
+            estimatedNetProfit,
+            savingsPercentage:
+              savingsPercentage === null ? null : Number(savingsPercentage.toFixed(1)),
+            financialHealth: financialHealth.label,
+            expenseByCategory,
+            transactionCount: transactions.length,
+          },
+          transactions: transactions.slice(0, 50).map((transaction) => ({
+            date: transaction.date,
+            description: transaction.description,
+            type: transaction.type,
+            category: transaction.category,
+            amount: Number(transaction.amount) || 0,
+          })),
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok || !data.success || !data.result) {
+        throw new Error(data.error || 'The AI insights could not be generated. Please try again.');
+      }
+
+      setFinancialInsights(String(data.result).trim());
+    } catch (error) {
+      console.error('AI financial insights error:', error);
+      setInsightsError(error.message || 'Unable to generate financial insights. Please try again.');
+    } finally {
+      setIsGeneratingInsights(false);
+    }
+  };
 
   // Group transactions by month dynamically for the Income vs. Expenses chart
   const { monthlySeries, maxChartValue } = useMemo(() => {
@@ -833,6 +903,66 @@ if (editingId) {
                 {financialHealth.description}
               </p>
             </article>
+          </section>
+
+          {/* AI-powered Financial Insights */}
+          <section
+            className="dashboard-panel"
+            aria-labelledby="financial-insights-heading"
+            style={{ marginTop: '1.5rem', marginBottom: '1.5rem' }}
+          >
+            <div className="panel-header">
+              <div>
+                <h2 id="financial-insights-heading" className="panel-title">
+                  AI Financial Insights
+                </h2>
+                <p className="panel-subtitle">
+                  Get a plain-language explanation of your saved income and expenses.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={handleGenerateInsights}
+                disabled={isGeneratingInsights || transactions.length === 0}
+              >
+                {isGeneratingInsights ? 'Analysing...' : '✨ Generate Financial Insights'}
+              </button>
+            </div>
+
+            <p style={{ marginTop: '0.75rem', color: '#777', fontSize: '0.9rem' }}>
+              AI observations are based on your recorded transactions and are intended
+              as general guidance, not professional financial, tax, or investment advice.
+            </p>
+
+            {transactions.length === 0 && (
+              <p style={{ marginTop: '0.75rem' }}>
+                Add transactions to your account to enable financial insights.
+              </p>
+            )}
+
+            {insightsError && (
+              <p className="form-error" role="alert" style={{ marginTop: '1rem' }}>
+                {insightsError}
+              </p>
+            )}
+
+            {financialInsights && (
+              <div
+                role="status"
+                style={{
+                  marginTop: '1rem',
+                  padding: '1rem',
+                  border: '1px solid #e8d5d9',
+                  borderRadius: '12px',
+                  background: '#fffaf8',
+                  lineHeight: 1.7,
+                  whiteSpace: 'pre-wrap',
+                }}
+              >
+                {financialInsights}
+              </div>
+            )}
           </section>
 
           {/* Monthly Income vs Expenses Chart */}
