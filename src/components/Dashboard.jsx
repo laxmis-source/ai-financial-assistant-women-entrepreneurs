@@ -38,6 +38,7 @@ export default function Dashboard({
   onUpdateTransaction,
   onDeleteTransaction,
   onBackToHome,
+  onLogout,
 }) {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -266,6 +267,13 @@ if (editingId) {
               onClick={onBackToHome}
             >
               Back to Home
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary dashboard-back-btn"
+              onClick={onLogout}
+            >
+              Logout
             </button>
           </div>
         </div>
