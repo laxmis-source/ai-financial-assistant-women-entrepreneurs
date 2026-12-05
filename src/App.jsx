@@ -1,5 +1,8 @@
 
 import { useEffect, useRef, useState } from 'react';
+
+import { supabase } from './lib/supabaseClient';
+import Auth from './components/Auth.jsx';
 import Navbar from './components/Navbar.jsx';
 import Hero from './components/Hero.jsx';
 import Features from './components/Features.jsx';
@@ -7,11 +10,11 @@ import Footer from './components/Footer.jsx';
 import Dashboard from './components/Dashboard.jsx';
 
 import {
-  TRANSACTIONS_STORAGE_KEY,
-  hasStoredTransactions,
-  loadStoredTransactions,
-  saveTransactions,
-} from './utils/transactionStorage.js';
+  fetchTransactions,
+  addTransaction,
+  updateTransaction,
+  deleteTransaction,
+} from './utils/supabaseTransactions.js';
 
 import './App.css';
 
@@ -34,120 +37,224 @@ const BUSINESS_TYPES = [
 ];
 
 export default function App() {
-  const [activePage, setActivePage] = useState(() =>
-    window.location.hash === '#dashboard' ? 'dashboard' : 'landing'
-  );
+  const [user, setUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [transactions, setTransactions] = useState([]);
+  const [dataLoading, setDataLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [activePage, setActivePage] = useState('landing');
 
-  const [transactions, setTransactions] = useState(() =>
-    loadStoredTransactions()
-  );
-
-  const transactionsRef = useRef(transactions);
-  transactionsRef.current = transactions;
+  const transactionsRef = useRef([]);
 
   useEffect(() => {
-    if (activePage === 'dashboard' && hasStoredTransactions()) {
-      setTransactions(loadStoredTransactions());
-    }
-  }, [activePage]);
+    let mounted = true;
 
-  useEffect(() => {
-    const handleStorageSync = (event) => {
-      if (event.key === TRANSACTIONS_STORAGE_KEY) {
-        setTransactions(loadStoredTransactions());
+    const loadUserData = async () => {
+      setDataLoading(true);
+      setErrorMessage('');
+
+      try {
+        const records = await fetchTransactions();
+
+        if (mounted) {
+          transactionsRef.current = records;
+          setTransactions(records);
+        }
+      } catch (error) {
+        if (mounted) {
+          setErrorMessage(error.message);
+        }
+      } finally {
+        if (mounted) {
+          setDataLoading(false);
+        }
       }
     };
 
-    window.addEventListener('storage', handleStorageSync);
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!mounted) return;
+
+      const currentUser = session?.user ?? null;
+      setUser(currentUser);
+
+      if (currentUser) {
+        setActivePage('dashboard');
+
+        if (
+          event === 'SIGNED_IN' ||
+          event === 'INITIAL_SESSION' ||
+          event === 'TOKEN_REFRESHED'
+        ) {
+          loadUserData();
+        }
+      } else {
+        transactionsRef.current = [];
+        setTransactions([]);
+        setActivePage('landing');
+        setDataLoading(false);
+      }
+
+      setAuthLoading(false);
+    });
+
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!mounted) return;
+
+      if (error) {
+        setErrorMessage(error.message);
+      }
+
+      const currentUser = data.session?.user ?? null;
+      setUser(currentUser);
+      setAuthLoading(false);
+
+      if (currentUser) {
+        loadUserData();
+      }
+    });
 
     return () => {
-      window.removeEventListener('storage', handleStorageSync);
-    };
-  }, []);
-
-  useEffect(() => {
-    const handleHashChange = () => {
-      setActivePage(
-        window.location.hash === '#dashboard' ? 'dashboard' : 'landing'
-      );
-    };
-
-    window.addEventListener('hashchange', handleHashChange);
-
-    return () => {
-      window.removeEventListener('hashchange', handleHashChange);
+      mounted = false;
+      subscription.unsubscribe();
     };
   }, []);
 
   const openDashboard = () => {
-    if (window.location.hash !== '#dashboard') {
-      window.location.hash = 'dashboard';
+    if (user) {
+      setActivePage('dashboard');
+    } else {
+      setActivePage('auth');
     }
 
-    setActivePage('dashboard');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const openLanding = () => {
-    if (window.location.hash === '#dashboard') {
-      window.history.pushState(null, '', window.location.pathname);
-    }
-
     setActivePage('landing');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Add a new transaction
-  const handleAddTransaction = (newTransaction) => {
-    const updatedTransactions = [
-      newTransaction,
-      ...transactionsRef.current,
-    ];
+  const handleAddTransaction = async (newTransaction) => {
+    try {
+      setErrorMessage('');
 
-    transactionsRef.current = updatedTransactions;
-    saveTransactions(updatedTransactions);
-    setTransactions(updatedTransactions);
+      const savedTransaction = await addTransaction(newTransaction);
+
+      const updatedTransactions = [
+        savedTransaction,
+        ...transactionsRef.current,
+      ];
+
+      transactionsRef.current = updatedTransactions;
+      setTransactions(updatedTransactions);
+    } catch (error) {
+      setErrorMessage(error.message);
+      throw error;
+    }
   };
 
-  // Update an existing transaction
-  const handleUpdateTransaction = (updatedTransaction) => {
-    const updatedTransactions = transactionsRef.current.map(
-      (transaction) =>
-        transaction.id === updatedTransaction.id
-          ? updatedTransaction
-          : transaction
-    );
+  const handleUpdateTransaction = async (updatedTransaction) => {
+    try {
+      setErrorMessage('');
 
-    transactionsRef.current = updatedTransactions;
-    saveTransactions(updatedTransactions);
-    setTransactions(updatedTransactions);
+      const savedTransaction = await updateTransaction(updatedTransaction);
+
+      const updatedTransactions = transactionsRef.current.map(
+        (transaction) =>
+          transaction.id === savedTransaction.id
+            ? savedTransaction
+            : transaction
+      );
+
+      transactionsRef.current = updatedTransactions;
+      setTransactions(updatedTransactions);
+    } catch (error) {
+      setErrorMessage(error.message);
+      throw error;
+    }
   };
 
-  // Delete a transaction
-  const handleDeleteTransaction = (transactionId) => {
-    const updatedTransactions = transactionsRef.current.filter(
-      (transaction) => transaction.id !== transactionId
-    );
+  const handleDeleteTransaction = async (transactionId) => {
+    try {
+      setErrorMessage('');
 
-    transactionsRef.current = updatedTransactions;
-    saveTransactions(updatedTransactions);
-    setTransactions(updatedTransactions);
+      await deleteTransaction(transactionId);
+
+      const updatedTransactions = transactionsRef.current.filter(
+        (transaction) => transaction.id !== transactionId
+      );
+
+      transactionsRef.current = updatedTransactions;
+      setTransactions(updatedTransactions);
+    } catch (error) {
+      setErrorMessage(error.message);
+      throw error;
+    }
   };
 
-  // Display Dashboard
-  if (activePage === 'dashboard') {
+  const handleLogout = async () => {
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      setErrorMessage(error.message);
+    }
+  };
+
+  if (authLoading) {
     return (
-      <Dashboard
-        transactions={transactions}
-        onAddTransaction={handleAddTransaction}
-        onUpdateTransaction={handleUpdateTransaction}
-        onDeleteTransaction={handleDeleteTransaction}
-        onBackToHome={openLanding}
-      />
+      <div className="app-shell">
+        <p style={{ textAlign: 'center', padding: '50px' }}>
+          Loading FinSakhi...
+        </p>
+      </div>
     );
   }
 
-  // Display Landing Page
+  if (activePage === 'auth' && !user) {
+    return <Auth />;
+  }
+
+  if (activePage === 'dashboard' && user) {
+    if (dataLoading) {
+      return (
+        <div className="app-shell">
+          <p style={{ textAlign: 'center', padding: '50px' }}>
+            Loading your financial dashboard...
+          </p>
+        </div>
+      );
+    }
+
+    return (
+      <>
+        {errorMessage && (
+          <div
+            role="alert"
+            style={{
+              padding: '12px 20px',
+              background: '#f8e6e4',
+              color: '#704653',
+              textAlign: 'center',
+            }}
+          >
+            {errorMessage}
+          </div>
+        )}
+
+        <Dashboard
+          transactions={transactions}
+          onAddTransaction={handleAddTransaction}
+          onUpdateTransaction={handleUpdateTransaction}
+          onDeleteTransaction={handleDeleteTransaction}
+          onBackToHome={openLanding}
+          onLogout={handleLogout}
+        />
+      </>
+    );
+  }
+
   return (
     <div className="app-shell">
       <Navbar onOpenDashboard={openDashboard} />
@@ -205,27 +312,19 @@ export default function App() {
               </p>
 
               <div className="cta-actions">
-                <a
-                  href="#dashboard"
+                <button
                   className="btn btn-primary"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    openDashboard();
-                  }}
+                  onClick={openDashboard}
                 >
                   Get Started
-                </a>
+                </button>
 
-                <a
-                  href="#dashboard"
+                <button
                   className="btn btn-secondary"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    openDashboard();
-                  }}
+                  onClick={() => setActivePage('auth')}
                 >
                   Login
-                </a>
+                </button>
               </div>
             </div>
           </div>
