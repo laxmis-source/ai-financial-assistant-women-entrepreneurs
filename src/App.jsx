@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from 'react';
 
 import { supabase } from './lib/supabaseClient';
@@ -14,6 +15,11 @@ import {
   updateTransaction,
   deleteTransaction,
 } from './utils/supabaseTransactions.js';
+
+import {
+  fetchBusinessProfile,
+  saveBusinessProfile,
+} from './utils/supabaseProfile.js';
 
 import './App.css';
 
@@ -39,6 +45,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [transactions, setTransactions] = useState([]);
+  const [businessProfile, setBusinessProfile] = useState(null);
   const [dataLoading, setDataLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [activePage, setActivePage] = useState('landing');
@@ -53,11 +60,15 @@ export default function App() {
       setErrorMessage('');
 
       try {
-        const records = await fetchTransactions();
+        const [records, profile] = await Promise.all([
+          fetchTransactions(),
+          fetchBusinessProfile(),
+        ]);
 
         if (mounted) {
           transactionsRef.current = records;
           setTransactions(records);
+          setBusinessProfile(profile);
         }
       } catch (error) {
         if (mounted) {
@@ -91,6 +102,7 @@ export default function App() {
       } else {
         transactionsRef.current = [];
         setTransactions([]);
+        setBusinessProfile(null);
         setActivePage('landing');
         setDataLoading(false);
       }
@@ -193,6 +205,20 @@ export default function App() {
     }
   };
 
+  const handleSaveBusinessProfile = async (profile) => {
+    try {
+      setErrorMessage('');
+
+      const savedProfile = await saveBusinessProfile(profile);
+      setBusinessProfile(savedProfile);
+
+      return savedProfile;
+    } catch (error) {
+      setErrorMessage(error.message);
+      throw error;
+    }
+  };
+
   const handleLogout = async () => {
     const { error } = await supabase.auth.signOut();
 
@@ -249,6 +275,8 @@ export default function App() {
           onDeleteTransaction={handleDeleteTransaction}
           onBackToHome={openLanding}
           onLogout={handleLogout}
+          businessProfile={businessProfile}
+          onSaveBusinessProfile={handleSaveBusinessProfile}
         />
       </>
     );
