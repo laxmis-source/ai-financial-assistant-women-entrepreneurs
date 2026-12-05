@@ -1,0 +1,126 @@
+
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 30px 20px;
+  background: #f8f1e9;
+  font-family: inherit;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 42px 35px;
+  background: #fffdf9;
+  border: 1px solid #eadfd4;
+  border-radius: 22px;
+  box-shadow: 0 12px 40px rgba(74, 49, 38, 0.08);
+}
+
+.auth-brand {
+  color: #8b5362;
+  font-size: 30px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.auth-tagline {
+  color: #8a7770;
+  text-align: center;
+  font-size: 13px;
+  margin: 8px 0 30px;
+}
+
+.auth-card h1 {
+  color: #49352f;
+  font-size: 27px;
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.auth-description {
+  color: #88766e;
+  text-align: center;
+  font-size: 14px;
+  margin-bottom: 28px;
+}
+
+.auth-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.auth-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #59433b;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.auth-card input {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid #e5d7cc;
+  border-radius: 10px;
+  background: #fff;
+  color: #49352f;
+  font-size: 14px;
+  outline: none;
+}
+
+.auth-card input:focus {
+  border-color: #bd8493;
+  box-shadow: 0 0 0 3px rgba(189, 132, 147, 0.12);
+}
+
+.auth-card form > button {
+  padding: 14px;
+  border: none;
+  border-radius: 10px;
+  background: #965e6e;
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-card form > button:hover {
+  background: #7e4b5a;
+}
+
+.auth-card form > button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.auth-message {
+  margin-top: 18px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #f4e9e8;
+  color: #704653;
+  font-size: 13px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.auth-switch {
+  margin-top: 25px;
+  color: #806e66;
+  font-size: 13px;
+  text-align: center;
+}
+
+.auth-switch button {
+  margin-left: 6px;
+  border: none;
+  background: transparent;
+  color: #965e6e;
+  font-weight: 700;
+  cursor: pointer;
+}
