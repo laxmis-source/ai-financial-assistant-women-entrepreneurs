@@ -121,6 +121,43 @@ export default function Dashboard({
       );
     }, [transactions]);
 
+  // Savings percentage and a simple financial health indicator
+  const savingsPercentage =
+    totalIncome > 0
+      ? (estimatedNetProfit / totalIncome) * 100
+      : null;
+
+  const financialHealth = useMemo(() => {
+    if (totalIncome === 0 && totalExpenses === 0) {
+      return {
+        label: 'No data yet',
+        description: 'Add income and expense transactions to see your summary.',
+      };
+    }
+    if (totalIncome === 0) {
+      return {
+        label: 'Income not recorded',
+        description: 'Record your business income to compare it with expenses.',
+      };
+    }
+    if (estimatedNetProfit < 0) {
+      return {
+        label: 'Expenses exceed income',
+        description: 'Your recorded expenses are higher than your recorded income.',
+      };
+    }
+    if (estimatedNetProfit === 0) {
+      return {
+        label: 'Break-even',
+        description: 'Your recorded income and expenses are currently equal.',
+      };
+    }
+    return {
+      label: 'Positive balance',
+      description: 'Your recorded income is higher than your recorded expenses.',
+    };
+  }, [totalIncome, totalExpenses, estimatedNetProfit]);
+
   // Group transactions by month dynamically for the Income vs. Expenses chart
   const { monthlySeries, maxChartValue } = useMemo(() => {
     const grouped = transactions.reduce((acc, transaction) => {
@@ -300,7 +337,7 @@ if (editingId) {
           </button>
 
           <div className="dashboard-topbar-right">
-            <span className="sample-pill">Fictional Sample Data</span>
+            <span className="sample-pill">Live Account Data</span>
             <button
               type="button"
               className="btn btn-secondary dashboard-back-btn"
@@ -324,14 +361,14 @@ if (editingId) {
           <section className="dashboard-welcome" aria-labelledby="dashboard-title">
             <div>
               <span className="section-badge">
-                Financial Dashboard &bull; Sample Preview
+                Financial Dashboard
               </span>
               <h1 id="dashboard-title" className="dashboard-heading">
                 Your Business Overview
               </h1>
               <p className="dashboard-subheading">
-                Totals and charts below are calculated automatically from the
-                fictional sample transactions saved in your browser.
+                Your totals and charts are calculated from the transactions
+                saved to your FinSakhi account.
               </p>
             </div>
 
@@ -561,9 +598,8 @@ if (editingId) {
               <div className="tx-form-header">
                 <h2 className="tx-form-title">{editingId ? "Edit Transaction" : "Add Transaction"}</h2>
                 <p className="tx-form-note">
-                  Added entries are saved in your browser&apos;s localStorage
-                  and update your totals, chart, and table (no database
-                  connected).
+                  Transactions are saved to your account and update your
+                  financial summary, chart, and transaction table.
                 </p>
               </div>
 
@@ -765,6 +801,36 @@ if (editingId) {
               </p>
               <p className="summary-caption">
                 Calculated as Total Income minus Total Expenses
+              </p>
+            </article>
+
+            <article className="summary-card">
+              <div className="summary-card-top">
+                <span className="summary-label">Savings Percentage</span>
+                <span className="summary-chip">
+                  {savingsPercentage === null ? 'Not available' : 'Based on income'}
+                </span>
+              </div>
+              <p className="summary-value">
+                {savingsPercentage === null
+                  ? '—'
+                  : `${savingsPercentage.toFixed(1)}%`}
+              </p>
+              <p className="summary-caption">
+                Estimated net profit as a percentage of recorded income
+              </p>
+            </article>
+
+            <article className="summary-card">
+              <div className="summary-card-top">
+                <span className="summary-label">Financial Health Snapshot</span>
+                <span className="summary-chip">Simple indicator</span>
+              </div>
+              <p className="summary-value" style={{ fontSize: '1.25rem' }}>
+                {financialHealth.label}
+              </p>
+              <p className="summary-caption">
+                {financialHealth.description}
               </p>
             </article>
           </section>
