@@ -70,6 +70,7 @@ export default function Dashboard({
   const [isGeneratingInsights, setIsGeneratingInsights] = useState(false);
   const [financialInsights, setFinancialInsights] = useState('');
   const [insightsError, setInsightsError] = useState('');
+  const [selectedReportMonth, setSelectedReportMonth] = useState('');
 
   useEffect(() => {
     setProfileForm({
@@ -227,6 +228,49 @@ export default function Dashboard({
       setIsGeneratingInsights(false);
     }
   };
+
+  // Prepare month-wise financial report from the user's saved transactions.
+  const availableReportMonths = useMemo(() => {
+    return [...new Set(transactions.map((transaction) => transaction.date.slice(0, 7)))]
+      .filter(Boolean)
+      .sort((a, b) => b.localeCompare(a));
+  }, [transactions]);
+
+  useEffect(() => {
+    if (availableReportMonths.length === 0) {
+      setSelectedReportMonth('');
+    } else if (!availableReportMonths.includes(selectedReportMonth)) {
+      setSelectedReportMonth(availableReportMonths[0]);
+    }
+  }, [availableReportMonths, selectedReportMonth]);
+
+  const monthlyReport = useMemo(() => {
+    const monthTransactions = transactions.filter(
+      (transaction) => transaction.date.slice(0, 7) === selectedReportMonth
+    );
+    const report = monthTransactions.reduce(
+      (totals, transaction) => {
+        const amount = Number(transaction.amount) || 0;
+        if (transaction.type === 'Income') {
+          totals.income += amount;
+          totals.incomeCount += 1;
+        } else {
+          totals.expenses += amount;
+          totals.expenseCount += 1;
+          const category = transaction.category || 'Uncategorised';
+          totals.expenseCategories[category] = (totals.expenseCategories[category] || 0) + amount;
+        }
+        return totals;
+      },
+      { income: 0, expenses: 0, incomeCount: 0, expenseCount: 0, expenseCategories: {} }
+    );
+    return {
+      ...report,
+      net: report.income - report.expenses,
+      categories: Object.entries(report.expenseCategories).sort((a, b) => b[1] - a[1]),
+      transactionCount: monthTransactions.length,
+    };
+  }, [transactions, selectedReportMonth]);
 
   // Group transactions by month dynamically for the Income vs. Expenses chart
   const { monthlySeries, maxChartValue } = useMemo(() => {
@@ -963,6 +1007,84 @@ if (editingId) {
                 {financialInsights}
               </div>
             )}
+          </section>
+
+          {/* Monthly Financial Report */}
+          <section
+            className="dashboard-panel"
+            aria-labelledby="monthly-report-heading"
+            style={{ marginBottom: '1.5rem' }}
+          >
+            <div className="panel-header">
+              <div>
+                <h2 id="monthly-report-heading" className="panel-title">
+                  Monthly Financial Report
+                </h2>
+                <p className="panel-subtitle">
+                  Review income, expenses and estimated net balance for a selected month.
+                </p>
+              </div>
+              <select
+                aria-label="Select report month"
+                value={selectedReportMonth}
+                onChange={(event) => setSelectedReportMonth(event.target.value)}
+                disabled={availableReportMonths.length === 0}
+                style={{ padding: '0.65rem', borderRadius: '8px', border: '1px solid #ddd' }}
+              >
+                {availableReportMonths.length === 0 ? (
+                  <option value="">No months available</option>
+                ) : (
+                  availableReportMonths.map((month) => (
+                    <option key={month} value={month}>{formatMonthLabel(month)}</option>
+                  ))
+                )}
+              </select>
+            </div>
+
+            {monthlyReport.transactionCount === 0 ? (
+              <p style={{ marginTop: '1rem' }}>No transactions are recorded for this month.</p>
+            ) : (
+              <>
+                <div className="summary-grid" style={{ marginTop: '1rem' }}>
+                  <article className="summary-card">
+                    <span className="summary-label">Monthly Income</span>
+                    <p className="summary-value">{formatCurrency(monthlyReport.income)}</p>
+                    <p className="summary-caption">{monthlyReport.incomeCount} income entries</p>
+                  </article>
+                  <article className="summary-card summary-card-expense">
+                    <span className="summary-label">Monthly Expenses</span>
+                    <p className="summary-value">{formatCurrency(monthlyReport.expenses)}</p>
+                    <p className="summary-caption">{monthlyReport.expenseCount} expense entries</p>
+                  </article>
+                  <article className="summary-card summary-card-profit">
+                    <span className="summary-label">Estimated Net Balance</span>
+                    <p className="summary-value">{formatCurrency(monthlyReport.net)}</p>
+                    <p className="summary-caption">Income minus expenses for this month</p>
+                  </article>
+                </div>
+
+                <div style={{ marginTop: '1.25rem' }}>
+                  <h3 style={{ marginBottom: '0.65rem' }}>Expense breakdown by category</h3>
+                  {monthlyReport.categories.length === 0 ? (
+                    <p>No expenses recorded for this month.</p>
+                  ) : (
+                    <div className="table-scroll">
+                      <table className="transactions-table">
+                        <thead><tr><th scope="col">Category</th><th scope="col" className="amount-col">Amount</th></tr></thead>
+                        <tbody>
+                          {monthlyReport.categories.map(([category, amount]) => (
+                            <tr key={category}><td>{category}</td><td className="amount-col">{formatCurrency(amount)}</td></tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+            <p style={{ marginTop: '1rem', color: '#777', fontSize: '0.85rem' }}>
+              This report uses transactions saved in your account. Net balance is an estimate based only on recorded income and expenses.
+            </p>
           </section>
 
           {/* Monthly Income vs Expenses Chart */}
