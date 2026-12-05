@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Logo from './Logo.jsx';
 import { TRANSACTION_CATEGORIES } from '../data/sampleTransactions.js';
 import './Dashboard.css';
@@ -39,6 +39,8 @@ export default function Dashboard({
   onDeleteTransaction,
   onBackToHome,
   onLogout,
+  businessProfile,
+  onSaveBusinessProfile,
 }) {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -53,6 +55,44 @@ export default function Dashboard({
   const [isSuggestingCategory, setIsSuggestingCategory] = useState(false);
   const [categorySuggestion, setCategorySuggestion] = useState(null);
   const [aiError, setAiError] = useState('');
+  const [showProfileForm, setShowProfileForm] = useState(false);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [profileMessage, setProfileMessage] = useState('');
+  const [profileError, setProfileError] = useState('');
+  const [profileForm, setProfileForm] = useState({
+    owner_name: '',
+    business_name: '',
+    business_type: '',
+    location: '',
+    start_date: '',
+  });
+
+  useEffect(() => {
+    setProfileForm({
+      owner_name: businessProfile?.owner_name || '',
+      business_name: businessProfile?.business_name || '',
+      business_type: businessProfile?.business_type || '',
+      location: businessProfile?.location || '',
+      start_date: businessProfile?.start_date || '',
+    });
+  }, [businessProfile]);
+
+  const handleProfileSubmit = async (event) => {
+    event.preventDefault();
+    setIsSavingProfile(true);
+    setProfileError('');
+    setProfileMessage('');
+
+    try {
+      await onSaveBusinessProfile(profileForm);
+      setProfileMessage('Your business profile has been saved successfully.');
+      setShowProfileForm(false);
+    } catch (error) {
+      setProfileError(error.message || 'Unable to save your profile. Please try again.');
+    } finally {
+      setIsSavingProfile(false);
+    }
+  };
 
   // Calculate all financial summaries dynamically from React state
   const { totalIncome, totalExpenses, estimatedNetProfit, incomeCount, expenseCount } =
@@ -326,6 +366,196 @@ if (editingId) {
             </button>
           </section>
 
+          <section
+            className="dashboard-panel"
+            aria-labelledby="business-profile-heading"
+            style={{ marginBottom: '1.5rem' }}
+          >
+            <div className="panel-header">
+              <div>
+                <h2 id="business-profile-heading" className="panel-title">
+                  Business Profile
+                </h2>
+                <p className="panel-subtitle">
+                  Add your business details to personalise your FinSakhi workspace.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  setProfileMessage('');
+                  setProfileError('');
+                  setShowProfileForm((current) => !current);
+                }}
+              >
+                {showProfileForm
+                  ? 'Close'
+                  : businessProfile
+                    ? 'Edit Profile'
+                    : 'Complete Profile'}
+              </button>
+            </div>
+
+            {profileMessage && (
+              <p role="status" style={{ color: '#28734b', marginTop: '1rem' }}>
+                {profileMessage}
+              </p>
+            )}
+
+            {profileError && (
+              <p role="alert" className="form-error" style={{ marginTop: '1rem' }}>
+                {profileError}
+              </p>
+            )}
+
+            {!showProfileForm && businessProfile && (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+                  gap: '1rem',
+                  marginTop: '1rem',
+                }}
+              >
+                {[
+                  ['Owner Name', businessProfile.owner_name],
+                  ['Business Name', businessProfile.business_name],
+                  ['Business Type', businessProfile.business_type],
+                  ['Location', businessProfile.location],
+                  ['Business Start Date', businessProfile.start_date],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <p style={{ margin: '0 0 0.3rem', color: '#777', fontSize: '0.85rem' }}>
+                      {label}
+                    </p>
+                    <p style={{ margin: 0, fontWeight: 600 }}>
+                      {value || 'Not provided'}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {!showProfileForm && !businessProfile && (
+              <p style={{ marginTop: '1rem' }}>
+                Your business profile is optional. You can complete it now or return to it later.
+              </p>
+            )}
+
+            {showProfileForm && (
+              <form
+                className="tx-form-grid"
+                onSubmit={handleProfileSubmit}
+                style={{ marginTop: '1rem' }}
+              >
+                <div className="form-field">
+                  <label htmlFor="profile-owner-name">Owner's Name</label>
+                  <input
+                    id="profile-owner-name"
+                    type="text"
+                    value={profileForm.owner_name}
+                    onChange={(event) =>
+                      setProfileForm((prev) => ({ ...prev, owner_name: event.target.value }))
+                    }
+                    placeholder="Enter owner's name"
+                    required
+                  />
+                </div>
+
+                <div className="form-field">
+                  <label htmlFor="profile-business-name">Business Name</label>
+                  <input
+                    id="profile-business-name"
+                    type="text"
+                    value={profileForm.business_name}
+                    onChange={(event) =>
+                      setProfileForm((prev) => ({ ...prev, business_name: event.target.value }))
+                    }
+                    placeholder="Enter business name"
+                    required
+                  />
+                </div>
+
+                <div className="form-field">
+                  <label htmlFor="profile-business-type">Business Type</label>
+                  <select
+                    id="profile-business-type"
+                    value={profileForm.business_type}
+                    onChange={(event) =>
+                      setProfileForm((prev) => ({ ...prev, business_type: event.target.value }))
+                    }
+                    required
+                  >
+                    <option value="">Select business type</option>
+                    <option value="Home-based business">Home-based business</option>
+                    <option value="Retail shop">Retail shop</option>
+                    <option value="Food and bakery">Food and bakery</option>
+                    <option value="Clothing and tailoring">Clothing and tailoring</option>
+                    <option value="Beauty and wellness">Beauty and wellness</option>
+                    <option value="Handicrafts">Handicrafts</option>
+                    <option value="Services">Services</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+
+                <div className="form-field">
+                  <label htmlFor="profile-location">Business Location</label>
+                  <input
+                    id="profile-location"
+                    type="text"
+                    value={profileForm.location}
+                    onChange={(event) =>
+                      setProfileForm((prev) => ({ ...prev, location: event.target.value }))
+                    }
+                    placeholder="City, State"
+                    required
+                  />
+                </div>
+
+                <div className="form-field">
+                  <label htmlFor="profile-start-date">Business Start Date</label>
+                  <input
+                    id="profile-start-date"
+                    type="date"
+                    value={profileForm.start_date}
+                    onChange={(event) =>
+                      setProfileForm((prev) => ({ ...prev, start_date: event.target.value }))
+                    }
+                  />
+                </div>
+
+                <div className="tx-form-actions">
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => {
+                      setShowProfileForm(false);
+                      setProfileError('');
+                      setProfileForm({
+                        owner_name: businessProfile?.owner_name || '',
+                        business_name: businessProfile?.business_name || '',
+                        business_type: businessProfile?.business_type || '',
+                        location: businessProfile?.location || '',
+                        start_date: businessProfile?.start_date || '',
+                      });
+                    }}
+                    disabled={isSavingProfile}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={isSavingProfile}
+                  >
+                    {isSavingProfile ? 'Saving...' : 'Save Profile'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </section>
+
           {showForm && (
             <section className="tx-form-card" aria-label="Add a sample transaction">
               <div className="tx-form-header">
@@ -550,7 +780,7 @@ if (editingId) {
                   Monthly Income vs. Expenses
                 </h2>
                 <p className="panel-subtitle">
-                  Grouped by month from your current sample transactions
+                  Grouped by month from your saved transactions
                 </p>
               </div>
 
@@ -638,7 +868,7 @@ if (editingId) {
                   Recent Transactions
                 </h2>
                 <p className="panel-subtitle">
-                  Showing {sortedTransactions.length} fictional sample records
+                  Showing {sortedTransactions.length} saved transactions
                 </p>
               </div>
             </div>
