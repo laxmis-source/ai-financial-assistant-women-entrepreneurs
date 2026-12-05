@@ -1,7 +1,7 @@
 
 import { supabase } from '../lib/supabaseClient';
 
-// Convert a Supabase record into FinSakhi's existing format
+// Convert database records into FinSakhi's existing format
 function formatTransaction(item) {
   return {
     id: item.id,
@@ -13,11 +13,18 @@ function formatTransaction(item) {
   };
 }
 
-// Fetch only the logged-in user's transactions
+// Fetch logged-in user's transactions
 export async function fetchTransactions() {
+  const { data: { user }, error: userError } =
+    await supabase.auth.getUser();
+
+  if (userError) throw userError;
+  if (!user) throw new Error('Please log in first.');
+
   const { data, error } = await supabase
     .from('transactions')
     .select('*')
+    .eq('user_id', user.id)
     .order('transaction_date', { ascending: false });
 
   if (error) throw error;
@@ -25,11 +32,18 @@ export async function fetchTransactions() {
   return (data || []).map(formatTransaction);
 }
 
-// Add a transaction
+// Add a transaction to the logged-in user's account
 export async function addTransaction(transaction) {
+  const { data: { user }, error: userError } =
+    await supabase.auth.getUser();
+
+  if (userError) throw userError;
+  if (!user) throw new Error('Please log in first.');
+
   const { data, error } = await supabase
     .from('transactions')
     .insert({
+      user_id: user.id,
       transaction_date: transaction.date,
       description: transaction.description,
       type: transaction.type,
